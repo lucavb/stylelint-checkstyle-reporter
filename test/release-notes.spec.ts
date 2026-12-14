@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 // semantic-release v26 and its plugins require Node >= 26.13. The library itself
 // still supports older LTS lines, so these checks are skipped where the release
 // tooling cannot run at all.
-const [nodeMajor, nodeMinor] = process.versions.node.split('.').map(Number);
+const [nodeMajor = 0, nodeMinor = 0] = process.versions.node.split('.').map(Number);
 const releaseToolingSupported = nodeMajor > 26 || (nodeMajor === 26 && nodeMinor >= 13);
 const describeRelease = releaseToolingSupported ? describe : describe.skip;
 

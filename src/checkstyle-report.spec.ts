@@ -1,5 +1,23 @@
 import { CheckstyleError, CheckstyleReport } from './checkstyle-report';
 import { convert } from 'xmlbuilder2';
+import { XMLSerializedAsObject, XMLSerializedValue } from 'xmlbuilder2/lib/interfaces';
+
+type XMLNode = XMLSerializedValue | undefined;
+
+/** Narrows a parsed XML node to a single element object, failing the test otherwise. */
+function assertElement(node: XMLNode, name: string): asserts node is XMLSerializedAsObject {
+    if (node === undefined || typeof node === 'string' || Array.isArray(node) || node instanceof Map) {
+        expect.fail(`expected <${name}> to be a single element`);
+    }
+}
+
+const parseCheckstyle = (xml: string): XMLSerializedAsObject => {
+    const parsed = convert(xml, { format: 'object' });
+    assertElement(parsed, 'document');
+    const checkstyle = parsed.checkstyle;
+    assertElement(checkstyle, 'checkstyle');
+    return checkstyle;
+};
 
 describe('CheckstyleReport', () => {
     let checkstyleReport: CheckstyleReport;
@@ -28,12 +46,7 @@ describe('CheckstyleReport', () => {
             prettyPrint: true,
         });
 
-        const obj = convert(result, { format: 'object' });
-        if (!Array.isArray(obj)) {
-            expect(obj['checkstyle']).toBeTruthy();
-        } else {
-            expect.fail();
-        }
+        expect(parseCheckstyle(result)['@version']).toBe('4.3');
     });
 
     it('does not allow us to start two files at the same time', () => {
@@ -50,19 +63,9 @@ describe('CheckstyleReport', () => {
         checkstyleReport.startFile('test2.js');
         checkstyleReport.endFile();
         checkstyleReport.startFile('test3.js');
-        const xml = checkstyleReport.generate();
-        const parsed = convert(xml, { format: 'object' });
-        if (!Array.isArray(parsed)) {
-            const checkstyleElement = parsed.checkstyle;
-            expect(checkstyleElement).toBeTruthy();
-            if (typeof checkstyleElement === 'string' || Array.isArray(checkstyleElement)) {
-                expect.fail();
-            }
-            expect(Array.isArray(checkstyleElement.file)).toBe(true);
-            expect(checkstyleElement.file.length).toBe(3);
-        } else {
-            expect.fail();
-        }
+        const checkstyleElement = parseCheckstyle(checkstyleReport.generate());
+        expect(Array.isArray(checkstyleElement.file)).toBe(true);
+        expect(checkstyleElement.file).toHaveLength(3);
     });
 
     it('adds all the required attributes', () => {
@@ -76,29 +79,26 @@ describe('CheckstyleReport', () => {
         };
         checkstyleReport.addError(checkstyleError);
         checkstyleReport.endFile();
-        const xml: string = checkstyleReport.generate();
-        const parsed = convert(xml, { format: 'object' });
-        if (!Array.isArray(parsed)) {
-            const checkstyleElement = parsed.checkstyle;
-            expect(checkstyleElement).toBeTruthy();
-            if (typeof checkstyleElement === 'string' || Array.isArray(checkstyleElement)) {
-                expect.fail();
-            }
-            const file = checkstyleElement.file;
-            if (Array.isArray(file) || typeof file === 'string') {
-                expect.fail();
-            }
-            const error = file.error;
-            if (Array.isArray(error) || typeof error === 'string') {
-                expect.fail();
-            }
-            for (const [key, value] of Object.entries(checkstyleError)) {
-                expect(error[`@${key}`]).toBe(value.toString());
-            }
-            expect(Object.keys(error).length).toBe(Object.keys(checkstyleError).length);
-        } else {
-            expect.fail();
+        const { file } = parseCheckstyle(checkstyleReport.generate());
+        assertElement(file, 'file');
+        const { error } = file;
+        assertElement(error, 'error');
+        for (const [key, value] of Object.entries(checkstyleError)) {
+            expect(error[`@${key}`]).toBe(String(value));
         }
+        expect(Object.keys(error)).toHaveLength(Object.keys(checkstyleError).length);
+    });
+
+    it('ignores properties that are not part of the Checkstyle error', () => {
+        checkstyleReport.startFile('test.js');
+        const withExtra = { source: 's', line: 1, column: 2, severity: 'error', message: 'm', extra: 'x' } as const;
+        checkstyleReport.addError(withExtra);
+        checkstyleReport.endFile();
+        const { file } = parseCheckstyle(checkstyleReport.generate());
+        assertElement(file, 'file');
+        const { error } = file;
+        assertElement(error, 'error');
+        expect(Object.keys(error).sort()).toEqual(['@column', '@line', '@message', '@severity', '@source']);
     });
 
     it('crashes when misused', () => {

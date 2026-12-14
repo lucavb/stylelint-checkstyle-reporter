@@ -3,12 +3,19 @@ import { XMLBuilder, XMLWriterOptions } from 'xmlbuilder2/lib/interfaces';
 
 const checkstyleVersion = '4.3';
 
+/** Severities a Checkstyle `<error>` element can carry. Mirrors stylelint's `Severity`. */
+export type CheckstyleSeverity = 'warning' | 'error';
+
+/** Options controlling how the final XML document is serialized. */
+export type CheckstyleWriterOptions = XMLWriterOptions;
+
+/** A single `<error>` entry inside a Checkstyle `<file>` element. */
 export interface CheckstyleError {
-    source: string;
-    line: number;
-    column: number;
-    severity: 'warning' | 'error';
-    message: string;
+    readonly source: string;
+    readonly line: number;
+    readonly column: number;
+    readonly severity: CheckstyleSeverity;
+    readonly message: string;
 }
 
 export class CheckstyleReport {
@@ -17,8 +24,7 @@ export class CheckstyleReport {
     private fileLevel = false;
 
     constructor() {
-        this.builder = create({ version: '1.0', encoding: 'utf-8' });
-        this.builder = this.builder.ele('checkstyle', {
+        this.builder = create({ version: '1.0', encoding: 'utf-8' }).ele('checkstyle', {
             version: checkstyleVersion,
         });
     }
@@ -32,21 +38,26 @@ export class CheckstyleReport {
     }
 
     endFile(): void {
-        if (!this.fileLevel) {
-            throw new Error('You have not started a file yet. Call startFile first.');
-        }
+        this.assertInFile();
         this.builder = this.builder.up();
         this.fileLevel = false;
     }
 
     addError(error: CheckstyleError): void {
+        this.assertInFile();
+        // Copy into a fresh object so only the known attributes end up in the XML,
+        // even if the caller passes an object with extra properties.
+        const { source, line, column, severity, message } = error;
+        this.builder = this.builder.ele('error', { source, line, column, severity, message }).up();
+    }
+
+    generate(options: CheckstyleWriterOptions = {}): string {
+        return this.builder.end(options);
+    }
+
+    private assertInFile(): void {
         if (!this.fileLevel) {
             throw new Error('You have not started a file yet. Call startFile first.');
         }
-        this.builder = this.builder.ele('error', error).up();
-    }
-
-    generate(options?: XMLWriterOptions): string {
-        return this.builder.end(options ?? {});
     }
 }

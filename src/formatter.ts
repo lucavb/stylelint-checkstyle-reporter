@@ -1,28 +1,33 @@
-import { Formatter, LintResult, Warning } from 'stylelint';
-import { CheckstyleReport } from './checkstyle-report';
-import { XMLWriterOptions } from 'xmlbuilder2/lib/interfaces';
+import { Formatter, LintResult } from 'stylelint';
+import { CheckstyleReport, CheckstyleWriterOptions } from './checkstyle-report';
 
+/**
+ * stylelint formatter that renders lint results as a Checkstyle XML report.
+ *
+ * Usable directly as a stylelint `customFormatter`; the optional third argument
+ * lets wrappers tweak serialization (e.g. pretty printing).
+ */
 export const stylelintToCheckstyle = ((
-    stylelintResults: LintResult[],
-    _?: unknown,
-    outputConfig?: XMLWriterOptions,
+    stylelintResults: readonly LintResult[],
+    _returnValue?: unknown,
+    outputConfig?: CheckstyleWriterOptions,
 ): string => {
-    const checkStyleReport = new CheckstyleReport();
-    stylelintResults.forEach((stylelintResult: LintResult) => {
-        if (!stylelintResult.source) {
-            return;
+    const checkstyleReport = new CheckstyleReport();
+    for (const { source, warnings } of stylelintResults) {
+        if (!source) {
+            continue;
         }
-        checkStyleReport.startFile(stylelintResult.source);
-        stylelintResult.warnings.forEach((warning: Warning) => {
-            checkStyleReport.addError({
-                column: warning.column,
-                line: warning.line,
-                message: warning.text,
-                severity: warning.severity,
-                source: `stylelint.rules.${warning.rule}`,
+        checkstyleReport.startFile(source);
+        for (const { column, line, text, severity, rule } of warnings) {
+            checkstyleReport.addError({
+                column,
+                line,
+                message: text,
+                severity,
+                source: `stylelint.rules.${rule}`,
             });
-        });
-        checkStyleReport.endFile();
-    });
-    return checkStyleReport.generate(outputConfig);
+        }
+        checkstyleReport.endFile();
+    }
+    return checkstyleReport.generate(outputConfig);
 }) satisfies Formatter;
