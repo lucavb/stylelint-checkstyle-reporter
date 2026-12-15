@@ -1,3 +1,6 @@
 /.idea
 /dist
 CHANGELOG.md
+/.agents
+/.claude
+skills-lock.json
