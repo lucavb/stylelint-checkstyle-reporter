@@ -28,7 +28,7 @@
         "lint:prettier:fix": "prettier \"**/*\" --write --ignore-unknown",
         "lint:prettier": "prettier \"**/*\" --check --ignore-unknown",
         "lint:typecheck:watch": "tsc -p tsconfig.app.json --noEmit --watch",
-        "lint:typecheck": "tsc -p tsconfig.app.json --noEmit",
+        "lint:typecheck": "node node_modules/typescript-7/bin/tsc -p tsconfig.app.json --noEmit",
         "lint": "npm run lint:prettier && npm run lint:eslint && npm run lint:typecheck",
         "make-executable": "./scripts/make-node-executable.sh ./dist/reporter-with-stdin.mjs",
         "prepack": "npm run build",
@@ -93,6 +93,7 @@
         "stylelint-config-standard": "41.1.0",
         "stylelint-scss": "7.5.0",
         "typescript": "6.0.3",
+        "typescript-7": "npm:typescript@7.0.2",
         "typescript-eslint": "8.76.0",
         "vitest": "5.1.2"
     }
