@@ -34,7 +34,8 @@
         "prepack": "npm run build",
         "semantic-release": "semantic-release",
         "test:watch": "vitest",
-        "test": "vitest run"
+        "test": "vitest run",
+        "prepare": "husky"
     },
     "repository": {
         "type": "git",
@@ -80,7 +81,9 @@
         "@rollup/plugin-typescript": "12.3.1",
         "@types/node": "26.6.7",
         "eslint": "9.39.5",
+        "husky": "9.1.7",
         "jiti": "2.7.0",
+        "lint-staged": "17.7.0",
         "prettier": "3.10.1",
         "rollup": "4.68.8",
         "rxjs": "7.8.2",

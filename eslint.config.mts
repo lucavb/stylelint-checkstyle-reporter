@@ -3,6 +3,7 @@ import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
     eslint.configs.recommended,
+    { rules: { 'no-debugger': 'error' } },
     tseslint.configs.recommended,
     tseslint.configs.strict,
     tseslint.configs.stylistic,
@@ -15,6 +16,21 @@ export default tseslint.config(
             parserOptions: {
                 project: ['./tsconfig.app.json', './tsconfig.spec.json'],
             },
+        },
+    },
+    {
+        files: ['test/**/*.ts'],
+        rules: {
+            'no-restricted-properties': [
+                'error',
+                ...['describe', 'it', 'test'].flatMap((object) =>
+                    ['only', 'skip'].map((property) => ({
+                        object,
+                        property,
+                        message: `Do not commit focused or skipped tests (${object}.${property}).`,
+                    })),
+                ),
+            ],
         },
     },
     {

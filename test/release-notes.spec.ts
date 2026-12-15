@@ -11,6 +11,7 @@ import { describe, expect, it } from 'vitest';
 // tooling cannot run at all.
 const [nodeMajor = 0, nodeMinor = 0] = process.versions.node.split('.').map(Number);
 const releaseToolingSupported = nodeMajor > 26 || (nodeMajor === 26 && nodeMinor >= 13);
+// eslint-disable-next-line no-restricted-properties -- intentional conditional skip
 const describeRelease = releaseToolingSupported ? describe : describe.skip;
 
 const COMMIT_ANALYZER = '@semantic-release/commit-analyzer';

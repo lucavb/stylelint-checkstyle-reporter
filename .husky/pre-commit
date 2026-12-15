@@ -1,0 +1,2 @@
+sh scripts/check-added-large-files.sh
+npx lint-staged
