@@ -21,4 +21,16 @@ describe.skipIf(!existsSync(bin))('reporter-with-stdin', () => {
         expect(result.stderr).toContain(message);
         expect(result.stdout).toBe('');
     });
+
+    // get-stdin 10 resolves to an empty string on a TTY instead of waiting for input.
+    // `script` (BSD syntax) provides the pty, so this only runs on macOS.
+    it.skipIf(process.platform !== 'darwin')('fails fast instead of hanging when stdin is a terminal', () => {
+        const result = spawnSync('script', ['-q', '/dev/null', 'node', bin], {
+            stdio: ['ignore', 'pipe', 'pipe'],
+            encoding: 'utf-8',
+            timeout: 10_000,
+        });
+        expect(result.status).toBe(1);
+        expect(result.stdout).toContain('Unable to parse stdin as JSON');
+    });
 });
